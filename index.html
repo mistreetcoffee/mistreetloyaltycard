@@ -1337,6 +1337,7 @@ const SUPABASE_URL='https://nulddezokrfgffahfsjs.supabase.co';
 const SUPABASE_KEY='sb_publishable_bsqY-llClWxjNCBqjodUGg_rexIwn5h';
 
 const KEY='mistreet-token';
+const OWNER='mistcoffeehif@gmail.com';
 let sb=null;try{sb=supabase.createClient(SUPABASE_URL,SUPABASE_KEY)}catch(e){}
 let D={toko:'Mistreet',target:10,reward:'1 kopi gratis'};
 let page='pelanggan',role=null,token=null,sesi=null,cam=null,shown=0,found=null,busy=false,seq=0;
@@ -1438,7 +1439,7 @@ const views={
   return h+out;
  },
  async pemilik(){
-  const s=await rpc('statistik',{p_sesi:osesi}),k=await rpc('daftar_ajuan',{p_sesi:osesi}),ow=await rpc('daftar_owner',{p_sesi:osesi});
+  const s=await rpc('statistik',{p_sesi:osesi}),k=await rpc('daftar_ajuan',{p_sesi:osesi});
   const stat=(v,t)=>'<div><b>'+v+'</b><span>'+t+'</span></div>',blok=(id,t,c)=>'<details class="kotak" data-k="'+id+'"><summary>'+t+'</summary>'+c+'</details>';
   const btn=(c,a,t)=>'<button class="secondary" data-a="kelola" data-code="'+c+'" data-aksi="'+a+'">'+t+'</button>';
   const orang=s.pelanggan.map(x=>'<details data-k="c'+x.code+'"><summary>'+esc(x.name)+' · '+x.stamps+' stempel · round '+x.rounds+'</summary><p>HP: '+esc(x.phone)+'<br>Kunjungan: '+x.kunjungan+' hari, terakhir '+(x.terakhir||'-')+'<br>Menu ditukar: '+esc(x.menu||'-')+'</p><button data-a="lihat" data-pub="'+x.pub+'">Lihat card</button>'+btn(x.code,'foto','Hapus foto card')+btn(x.code,'galeri','Hapus semua foto galeri')+btn(x.code,'profil','Hapus nama, IG, dan menu favorit')+btn(x.code,'kartu','Hapus card dan aksesnya')+'</details>').join('')||'<p>Belum ada pelanggan.</p>';
@@ -1446,7 +1447,6 @@ const views={
   return '<div class="stats">'+stat(s.member,'Total member')+stat(s.stempel,'Total stempel')+stat(s.tukar,'Hadiah ditukar')+'</div>'+
   blok('an','Analisis menu ditukar','<ul>'+(s.menu.map(x=>'<li>'+esc(x.menu)+': '+x.n+' kali</li>').join('')||'<li>Belum ada.</li>')+'</ul>')+
   blok('pl','Pelanggan',orang)+blok('ks','Akses kasir'+(k.some(x=>x.status==='menunggu')?' (ada pengajuan)':''),'<ul>'+kasir+'</ul>')+
-  blok('ow','Owner lain','<ul>'+(ow.map(x=>'<li>'+esc(x.name)+' · '+esc(x.email)+' <button class="secondary" data-a="hapusowner" data-id="'+x.id+'">Hapus</button></li>').join('')||'<li>Belum ada owner tambahan.</li>')+'</ul><form data-f="owner">'+field('Nama','name','maxlength="40"')+field('Email','email','type="email"')+field('PIN (6 angka)','pin','type="password" inputmode="numeric" pattern="[0-9]{6}" maxlength="6"')+'<button>Tambah owner</button></form>')+
   blok('st','Pengaturan','<form data-f="atur">'+field('Nama kedai','toko','value="'+esc(D.toko)+'"')+field('Stempel untuk 1 hadiah','target','type="number" min="2" max="20" value="'+D.target+'"')+field('Hadiah','reward','value="'+esc(D.reward)+'"')+'<label>Menu tukar (satu menu per baris)<textarea name="menu" rows="6">'+esc((D.menu_tukar||[]).join('\n'))+'</textarea></label><button>Simpan</button></form>')+
   blok('tr','Transaksi',history(s.log))+out;
  }
@@ -1465,7 +1465,6 @@ async function startCam(){stopCam();const v=$('#cam');if(!v)return;
    requestAnimationFrame(scan)})();
  }catch(e){say('Kamera tidak bisa dibuka. Izinkan akses kamera, atau ketik kode kartu.')}}
 async function draw(){const n=++seq;stopCam();
- $('[data-p=pemilik]').style.display=role==='pemilik'||ls('mistreet-owner')?'':'none';
  document.querySelectorAll('[data-p]').forEach(b=>b.className=b.dataset.p===page?'':'secondary');
  try{D=await rpc('pengaturan')||D;const v=await views[page]();if(n!==seq)return;
   const el=$('#view'),buka=[...el.querySelectorAll('details[open]')].map(d=>d.dataset.k),k=page+sub+found;
@@ -1488,7 +1487,7 @@ document.addEventListener('submit',ev=>{
  ev.preventDefault();
  const f=ev.target.dataset.f,v=Object.fromEntries(new FormData(ev.target));
  act(async()=>{
-  if(f==='pemilik'){let r={};try{r=await rpc('masuk_owner',{p_email:v.email,p_pin:v.pin})}catch(e){}
+  if(f==='pemilik'){v.email=v.email.trim().toLowerCase();if(v.email!==OWNER)throw Error('Hanya akun owner yang bisa masuk.');let r={};try{r=await rpc('masuk_owner',{p_email:v.email,p_pin:v.pin})}catch(e){}
    if(r.sesi){osesi=r.sesi;ls('mistreet-own',osesi);role='pemilik'}
    else{const{error}=await sb.auth.signInWithPassword({email:v.email,password:v.pin});
     if(error)throw Error(r.error||'Email atau PIN salah.');
